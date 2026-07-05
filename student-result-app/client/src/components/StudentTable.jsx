@@ -64,7 +64,7 @@ function StudentTable({ students, pagination, loading, error, onPageChange, onSe
                   <th className="px-4 py-2 text-left font-semibold text-gray-600">Created</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-100 [&>tr]:hover:bg-brand-50/50 [&>tr]:transition-colors">
                 {students.length === 0 && (
                   <tr>
                     <td colSpan={4} className="px-4 py-6 text-center text-gray-400">
@@ -94,14 +94,14 @@ function StudentTable({ students, pagination, loading, error, onPageChange, onSe
               <button
                 onClick={handlePrev}
                 disabled={pagination.page <= 1}
-                className="px-3 py-1.5 border rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 border border-gray-300 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 Previous
               </button>
               <button
                 onClick={handleNext}
                 disabled={pagination.page >= pagination.totalPages}
-                className="px-3 py-1.5 border rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 border border-gray-300 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 Next
               </button>

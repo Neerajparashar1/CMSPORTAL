@@ -1,3 +1,4 @@
+
 # Deploy Guide — Student Result Management System
 
 Target: zero-cost, 24/7 uptime, handles 1000+ concurrent logins on result day. Total setup time ~30 minutes.
@@ -31,15 +32,14 @@ git push -u origin main
    gunicorn wsgi:application --workers 4 --timeout 120 --preload --max-requests 1000 --max-requests-jitter 50 --bind 0.0.0.0:$PORT
    ```
 5. Instance size: Free / Nano (256MB RAM) is sufficient with 4 sync workers.
-6. **Environment variables** (Settings → Environment variables):
-   | Key | Value |
-   |---|---|
-   | `JWT_SECRET` | a long random string (`openssl rand -hex 32`) |
-   | `CLIENT_URL` | `https://your-app.vercel.app` (set after step 4) |
-   | `MYSQL_HOST` | from PlanetScale |
-   | `MYSQL_USER` | from PlanetScale |
-   | `MYSQL_PASSWORD` | from PlanetScale |
-   | `MYSQL_DB` | `student_result_db` |
+6. **Environment variables** (Settings → Environment variables):| Key                | Value                                              |
+   | ------------------ | -------------------------------------------------- |
+   | `JWT_SECRET`     | a long random string (`openssl rand -hex 32`)    |
+   | `CLIENT_URL`     | `https://your-app.vercel.app` (set after step 4) |
+   | `MYSQL_HOST`     | from PlanetScale                                   |
+   | `MYSQL_USER`     | from PlanetScale                                   |
+   | `MYSQL_PASSWORD` | from PlanetScale                                   |
+   | `MYSQL_DB`       | `student_result_db`                              |
 7. Deploy. Note the public URL, e.g. `https://your-app.koyeb.app`.
 8. Verify: `curl https://your-app.koyeb.app/api/health` should return `{"status":"ok",...}`.
 
@@ -48,9 +48,8 @@ git push -u origin main
 1. Sign up at vercel.com → **Add New Project** → import the same GitHub repo.
 2. **Root directory**: `client`
 3. Framework preset: Vite (auto-detected).
-4. **Environment variable**:
-   | Key | Value |
-   |---|---|
+4. **Environment variable**:| Key              | Value                              |
+   | ---------------- | ---------------------------------- |
    | `VITE_API_URL` | `https://your-app.koyeb.app/api` |
 5. Deploy. Note the public URL, e.g. `https://your-app.vercel.app`.
 6. Go back to Koyeb and update `CLIENT_URL` to this exact Vercel URL, then redeploy the backend so CORS allows it.

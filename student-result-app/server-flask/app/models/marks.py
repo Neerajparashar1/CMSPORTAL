@@ -15,6 +15,7 @@ class Marks(db.Model):
     marks = db.Column(db.Numeric(6, 2), nullable=False)
     total_marks = db.Column(db.Numeric(6, 2), nullable=False, default=100.00)
     exam_name = db.Column(db.String(255), nullable=False)
+    grade = db.Column(db.String(5), nullable=True)
     uploaded_by = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
     created_at = db.Column(db.DateTime, server_default=db.func.now())
     updated_at = db.Column(

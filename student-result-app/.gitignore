@@ -1,0 +1,4 @@
+# Real student marks sheets dropped here for local testing contain PII
+# (names, enrollment numbers) and must never be committed.
+*.xlsx
+*.xls

@@ -136,7 +136,7 @@ function AddStudentForm({ onCreated }) {
         value={form.userId}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="password"
@@ -144,7 +144,7 @@ function AddStudentForm({ onCreated }) {
         value={form.password}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="name"
@@ -152,21 +152,17 @@ function AddStudentForm({ onCreated }) {
         value={form.name}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="class"
         placeholder="Class"
         value={form.class}
         onChange={handleChange}
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
-      <div className="sm:col-span-4 flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded text-sm font-medium disabled:opacity-40"
-        >
+      <div className="sm:col-span-4 flex items-center gap-3 flex-wrap">
+        <button type="submit" disabled={submitting} className="btn-primary px-6 py-2 rounded-full text-sm uppercase tracking-wide">
           Add Student
         </button>
         {error && <span className="text-red-600 text-sm">{error}</span>}
@@ -219,7 +215,7 @@ function AddMarksForm({ onCreated }) {
         value={form.studentUserId}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="subject"
@@ -227,7 +223,7 @@ function AddMarksForm({ onCreated }) {
         value={form.subject}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="marks"
@@ -236,7 +232,7 @@ function AddMarksForm({ onCreated }) {
         value={form.marks}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="totalMarks"
@@ -244,7 +240,7 @@ function AddMarksForm({ onCreated }) {
         placeholder="Total Marks"
         value={form.totalMarks}
         onChange={handleChange}
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
       <input
         name="examName"
@@ -252,20 +248,60 @@ function AddMarksForm({ onCreated }) {
         value={form.examName}
         onChange={handleChange}
         required
-        className="border border-gray-300 rounded px-3 py-2 text-sm"
+        className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
       />
-      <div className="sm:col-span-5 flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded text-sm font-medium disabled:opacity-40"
-        >
+      <div className="sm:col-span-5 flex items-center gap-3 flex-wrap">
+        <button type="submit" disabled={submitting} className="btn-primary px-6 py-2 rounded-full text-sm uppercase tracking-wide">
           Add Marks
         </button>
         {error && <span className="text-red-600 text-sm">{error}</span>}
         {success && <span className="text-green-700 text-sm">{success}</span>}
       </div>
     </form>
+  );
+}
+
+function InternalSheetUpload({ onCreated }) {
+  const [summary, setSummary] = useState(null);
+
+  const handleUpload = useCallback(
+    async (file, onProgress) => {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await api.post("/teacher/marks/bulk-internal", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        onUploadProgress: (evt) => {
+          if (evt.total) onProgress(Math.round((evt.loaded / evt.total) * 100));
+        },
+      });
+      setSummary(response.data);
+      onCreated();
+      return response.data;
+    },
+    [onCreated]
+  );
+
+  return (
+    <div>
+      <BulkUpload onUpload={handleUpload} />
+      <p className="text-xs text-gray-400 mt-2">
+        Upload the official internal marks sheet exactly as exported (Enroll No, Name, Internal/Practical/Total
+        marks, Grade). Students without an account yet are created automatically - userId and password are both
+        set to their enrollment number.
+      </p>
+      {summary && (
+        <div className="mt-3 text-sm bg-brand-50 border border-brand-200 rounded px-3 py-2 text-brand-700">
+          <p>
+            <strong>{summary.subject}</strong> ({summary.examName}): {summary.studentsProcessed} students processed,{" "}
+            {summary.newStudentsCreated} new student accounts created.
+          </p>
+          {summary.errors?.length > 0 && (
+            <p className="text-amber-700 mt-1">{summary.errors.length} row(s) skipped - see details in server response.</p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -301,20 +337,20 @@ function BulkMarksUpload({ onCreated }) {
           placeholder="Subject"
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          className="border border-gray-300 rounded px-3 py-2 text-sm"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
         />
         <input
           placeholder="Exam Name"
           value={examName}
           onChange={(e) => setExamName(e.target.value)}
-          className="border border-gray-300 rounded px-3 py-2 text-sm"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
         />
         <input
           type="number"
           placeholder="Total Marks"
           value={totalMarks}
           onChange={(e) => setTotalMarks(e.target.value)}
-          className="border border-gray-300 rounded px-3 py-2 text-sm"
+          className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-shadow"
         />
       </div>
       <p className="text-xs text-gray-400 mt-2">Excel columns required: studentUserId, marks</p>
@@ -349,80 +385,95 @@ export default function TeacherDashboard() {
   const tabContent = useMemo(() => {
     if (activeTab === "students") {
       return (
-        <div>
-          <AddStudentForm onCreated={studentsState.refresh} />
-          <div className="mb-6">
-            <h3 className="font-semibold text-gray-700 mb-2">Bulk Upload Students</h3>
+        <div className="space-y-6 animate-fade-in-up">
+          <div className="card">
+            <h3 className="font-semibold text-gray-800 mb-4">Add Student</h3>
+            <AddStudentForm onCreated={studentsState.refresh} />
+          </div>
+          <div className="card">
+            <h3 className="font-semibold text-gray-800 mb-2">Bulk Upload Students</h3>
             <BulkUpload onUpload={bulkUploadStudents} />
             <p className="text-xs text-gray-400 mt-2">Excel columns required: userId, password, name, class</p>
           </div>
-          <div className="flex justify-end mb-2">
-            <button onClick={handleExportStudents} className="text-sm text-brand-700 underline">
-              Export to Excel
-            </button>
+          <div className="card">
+            <div className="flex justify-end mb-3">
+              <button onClick={handleExportStudents} className="text-sm text-brand-700 hover:text-brand-800 font-medium underline underline-offset-2">
+                Export to Excel
+              </button>
+            </div>
+            <StudentTable
+              students={studentsState.students}
+              pagination={studentsState.pagination}
+              loading={studentsState.loading}
+              error={studentsState.error}
+              onPageChange={studentsState.onPageChange}
+              onSearchChange={studentsState.onSearchChange}
+              onRetry={studentsState.onRetry}
+            />
           </div>
-          <StudentTable
-            students={studentsState.students}
-            pagination={studentsState.pagination}
-            loading={studentsState.loading}
-            error={studentsState.error}
-            onPageChange={studentsState.onPageChange}
-            onSearchChange={studentsState.onSearchChange}
-            onRetry={studentsState.onRetry}
-          />
         </div>
       );
     }
 
     if (activeTab === "marks") {
       return (
-        <div>
-          <AddMarksForm onCreated={marksState.refresh} />
-          <div className="mb-6">
-            <h3 className="font-semibold text-gray-700 mb-2">Bulk Upload Marks</h3>
+        <div className="space-y-6 animate-fade-in-up">
+          <div className="card">
+            <h3 className="font-semibold text-gray-800 mb-4">Add Marks</h3>
+            <AddMarksForm onCreated={marksState.refresh} />
+          </div>
+          <div className="card">
+            <h3 className="font-semibold text-gray-800 mb-2">Upload Official Internal Marks Sheet</h3>
+            <InternalSheetUpload onCreated={marksState.refresh} />
+          </div>
+          <div className="card">
+            <h3 className="font-semibold text-gray-800 mb-2">Bulk Upload Marks (simple format)</h3>
             <BulkMarksUpload onCreated={marksState.refresh} />
           </div>
-          <div className="flex justify-end mb-2">
-            <button onClick={handleExportMarks} className="text-sm text-brand-700 underline">
-              Export to Excel
-            </button>
+          <div className="card">
+            <div className="flex justify-end mb-3">
+              <button onClick={handleExportMarks} className="text-sm text-brand-700 hover:text-brand-800 font-medium underline underline-offset-2">
+                Export to Excel
+              </button>
+            </div>
+            <MarksTable
+              marks={marksState.marks}
+              pagination={marksState.pagination}
+              loading={marksState.loading}
+              error={marksState.error}
+              onPageChange={marksState.onPageChange}
+              onRetry={marksState.onRetry}
+              showStudentColumn
+              filters={marksState.filters}
+              onFilterChange={marksState.onFilterChange}
+            />
           </div>
-          <MarksTable
-            marks={marksState.marks}
-            pagination={marksState.pagination}
-            loading={marksState.loading}
-            error={marksState.error}
-            onPageChange={marksState.onPageChange}
-            onRetry={marksState.onRetry}
-            showStudentColumn
-            filters={marksState.filters}
-            onFilterChange={marksState.onFilterChange}
-          />
         </div>
       );
     }
 
     return (
-      <div>
-        <h3 className="font-semibold text-gray-700 mb-4">Class Average per Exam (current page of marks)</h3>
+      <div className="card animate-fade-in-up">
+        <h3 className="font-semibold text-gray-800 mb-4">Class Average per Exam (current page of marks)</h3>
         <ClassAverage marks={marksState.marks} />
       </div>
     );
   }, [activeTab, studentsState, marksState, bulkUploadStudents, handleExportStudents, handleExportMarks]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Teacher Dashboard</h1>
+    <div className="max-w-6xl mx-auto px-4 py-10">
+      <h1 className="text-3xl font-extrabold text-gray-900 mb-1">Teacher Dashboard</h1>
+      <p className="text-slate-500 mb-8">Manage students, marks and results.</p>
 
-      <div className="flex gap-2 mb-6 border-b border-gray-200">
+      <div className="inline-flex gap-1 mb-8 bg-gray-100 rounded-full p-1">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
-            className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${
+            className={`px-5 py-2 text-sm font-semibold rounded-full transition-all ${
               activeTab === tab.key
-                ? "border-brand-600 text-brand-700"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                ? "bg-brand-600 text-white shadow-sm"
+                : "text-gray-600 hover:text-brand-700"
             }`}
           >
             {tab.label}

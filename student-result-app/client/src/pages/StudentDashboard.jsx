@@ -70,15 +70,20 @@ export default function StudentDashboard() {
   const handleExport = useCallback(() => exportMarksToExcel(marks), [marks]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 py-8">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Student Dashboard</h1>
+    <div className="max-w-6xl mx-auto px-4 py-10">
+      <h1 className="text-3xl font-extrabold text-gray-900 mb-1">Student Dashboard</h1>
+      <p className="text-slate-500 mb-8">Your results at a glance.</p>
 
-      {profileLoading && <LoadingSkeleton rows={2} columns={3} />}
+      {profileLoading && (
+        <div className="card mb-8">
+          <LoadingSkeleton rows={2} columns={3} />
+        </div>
+      )}
       {profileError && <p className="text-red-600 text-sm mb-4">{profileError}</p>}
       {profile && (
-        <div className="bg-white border border-gray-200 rounded-lg p-4 mb-8 flex flex-wrap gap-6 items-center justify-between">
+        <div className="card mb-8 flex flex-wrap gap-6 items-center justify-between animate-fade-in-up">
           <div>
-            <p className="font-semibold text-gray-900">{profile.name}</p>
+            <p className="font-bold text-lg text-gray-900">{profile.name}</p>
             <p className="text-sm text-gray-500">
               {profile.userId} &middot; Class {profile.class || "-"}
             </p>
@@ -88,28 +93,30 @@ export default function StudentDashboard() {
       )}
 
       <ErrorBoundary>
-        <div className="mb-10">
-          <h3 className="font-semibold text-gray-700 mb-4">Marks Trend</h3>
+        <div className="card mb-6 animate-fade-in-up">
+          <h3 className="font-semibold text-gray-800 mb-4">Marks Trend</h3>
           <MarksTrend marks={marks} />
         </div>
 
-        <div className="flex justify-end mb-2">
-          <button onClick={handleExport} className="text-sm text-brand-700 underline">
-            Export to Excel
-          </button>
-        </div>
+        <div className="card animate-fade-in-up">
+          <div className="flex justify-end mb-3">
+            <button onClick={handleExport} className="text-sm text-brand-700 hover:text-brand-800 font-medium underline underline-offset-2">
+              Export to Excel
+            </button>
+          </div>
 
-        <MarksTable
-          marks={marks}
-          pagination={pagination}
-          loading={loading}
-          error={error}
-          onPageChange={onPageChange}
-          onRetry={onRetry}
-          showStudentColumn={false}
-          filters={filters}
-          onFilterChange={onFilterChange}
-        />
+          <MarksTable
+            marks={marks}
+            pagination={pagination}
+            loading={loading}
+            error={error}
+            onPageChange={onPageChange}
+            onRetry={onRetry}
+            showStudentColumn={false}
+            filters={filters}
+            onFilterChange={onFilterChange}
+          />
+        </div>
       </ErrorBoundary>
     </div>
   );

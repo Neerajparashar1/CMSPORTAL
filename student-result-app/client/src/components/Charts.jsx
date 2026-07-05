@@ -34,7 +34,7 @@ function ClassAverageChart({ marks }) {
         {
           label: "Class Average (%)",
           data,
-          backgroundColor: "rgba(79, 70, 229, 0.6)",
+          backgroundColor: "rgba(139, 0, 0, 0.7)",
         },
       ],
     };
@@ -59,8 +59,8 @@ function MarksTrendChart({ marks }) {
         {
           label: "Score (%)",
           data,
-          borderColor: "rgba(79, 70, 229, 1)",
-          backgroundColor: "rgba(79, 70, 229, 0.2)",
+          borderColor: "rgba(139, 0, 0, 1)",
+          backgroundColor: "rgba(212, 160, 23, 0.25)",
           tension: 0.3,
         },
       ],

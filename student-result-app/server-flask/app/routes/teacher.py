@@ -5,6 +5,7 @@ from app.models.marks import Marks
 from app.models.user import User
 from app.utils.auth_middleware import hash_password, role_required, token_required
 from app.utils.excel_parser import ExcelParseError, parse_excel_rows
+from app.utils.internal_sheet_parser import InternalSheetParseError, parse_internal_sheet
 from app.utils.serializers import paginate, serialize_marks, serialize_user_public
 
 teacher_bp = Blueprint("teacher", __name__, url_prefix="/api/teacher")
@@ -252,6 +253,125 @@ def bulk_add_marks():
                 "message": f"{inserted} entries added, {skipped} skipped",
                 "insertedCount": inserted,
                 "skipped": skipped,
+                "errors": errors,
+            }
+        ),
+        201,
+    )
+
+
+@teacher_bp.route("/marks/bulk-internal", methods=["POST"])
+@token_required
+@role_required("teacher")
+def bulk_add_internal_marks():
+    """Accepts the college's official internal-marks Excel export as-is.
+
+    Unlike /marks/bulk (a plain studentUserId+marks sheet the teacher builds
+    themselves), this endpoint understands the multi-header format the
+    institute's own template produces: Enroll No + Name plus Internal/
+    Practical/Total-out-of-N and Grade columns. Students who don't have an
+    account yet are auto-created (userId = enrollment number, password =
+    enrollment number) so the sheet can double as onboarding.
+    """
+    if "file" not in request.files or request.files["file"].filename == "":
+        return jsonify({"message": "No file uploaded"}), 400
+
+    try:
+        sheet = parse_internal_sheet(request.files["file"])
+    except InternalSheetParseError as exc:
+        return jsonify({"message": str(exc)}), 400
+
+    subject_label = f"{sheet['subject_code']} {sheet['subject_name']}".strip()
+    exam_name = f"{sheet['subject_code']} - {sheet['exam_label']}" if sheet["exam_label"] else sheet["subject_code"]
+    class_name = "-".join(part for part in [sheet["branch"], sheet["semester"], sheet["batch"]] if part)
+
+    enroll_nos = [row["enroll_no"] for row in sheet["rows"]]
+    existing_students = {u.user_id: u.id for u in User.query.filter(User.user_id.in_(enroll_nos)).all()}
+
+    new_students_batch = []
+    seen_new = set()
+    for row in sheet["rows"]:
+        enroll_no = row["enroll_no"]
+        if enroll_no in existing_students or enroll_no in seen_new:
+            continue
+        seen_new.add(enroll_no)
+        new_students_batch.append(
+            {
+                "user_id": enroll_no,
+                "password": hash_password(enroll_no),
+                "role": "student",
+                "name": row["name"],
+                "class_name": class_name,
+            }
+        )
+
+    if new_students_batch:
+        db.session.bulk_insert_mappings(User, new_students_batch)
+        db.session.commit()
+        existing_students.update(
+            {u.user_id: u.id for u in User.query.filter(User.user_id.in_(enroll_nos)).all()}
+        )
+
+    uploaded_by = request.current_user.id
+    marks_batch = []
+    errors = list(sheet["errors"])
+    students_processed = 0
+
+    for row in sheet["rows"]:
+        student_pk = existing_students.get(row["enroll_no"])
+        if not student_pk:
+            errors.append({"enrollNo": row["enroll_no"], "reason": "Could not resolve student record"})
+            continue
+
+        row_entries = [
+            ("Internal", row["internal"], row["internal_max"], None),
+            ("Practical", row["practical"], row["practical_max"], None),
+            ("Total", row["total"], row["total_max"], row["grade"]),
+        ]
+        row_had_marks = False
+        for label, value, max_value, grade in row_entries:
+            if value is None or max_value is None:
+                continue
+            row_had_marks = True
+            marks_batch.append(
+                {
+                    "student_id": student_pk,
+                    "subject": f"{subject_label} - {label}",
+                    "marks": value,
+                    "total_marks": max_value,
+                    "exam_name": exam_name,
+                    "grade": grade,
+                    "uploaded_by": uploaded_by,
+                }
+            )
+
+        if row_had_marks:
+            students_processed += 1
+        else:
+            errors.append({"enrollNo": row["enroll_no"], "reason": "No marks recorded in the sheet for this student"})
+
+        if len(marks_batch) >= BULK_BATCH_SIZE:
+            db.session.bulk_insert_mappings(Marks, marks_batch)
+            db.session.commit()
+            marks_batch = []
+
+    if marks_batch:
+        db.session.bulk_insert_mappings(Marks, marks_batch)
+        db.session.commit()
+
+    cache.clear()
+
+    return (
+        jsonify(
+            {
+                "message": (
+                    f"Processed {students_processed} students for {subject_label} "
+                    f"({len(new_students_batch)} new student accounts created)"
+                ),
+                "subject": subject_label,
+                "examName": exam_name,
+                "studentsProcessed": students_processed,
+                "newStudentsCreated": len(new_students_batch),
                 "errors": errors,
             }
         ),

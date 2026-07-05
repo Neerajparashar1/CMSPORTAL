@@ -93,7 +93,7 @@ function MarksTable({
         </div>
       )}
 
-      {loading && <LoadingSkeleton rows={6} columns={showStudentColumn ? 5 : 4} />}
+      {loading && <LoadingSkeleton rows={6} columns={showStudentColumn ? 6 : 5} />}
 
       {!loading && !error && (
         <>
@@ -122,6 +122,7 @@ function MarksTable({
                     Marks{sortIndicator("marks")}
                   </th>
                   <th className="px-4 py-2 text-left font-semibold text-gray-600">Total</th>
+                  <th className="px-4 py-2 text-left font-semibold text-gray-600">Grade</th>
                   <th
                     className="px-4 py-2 text-left font-semibold text-gray-600 cursor-pointer select-none"
                     onClick={() => handleSort("examName")}
@@ -130,10 +131,10 @@ function MarksTable({
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-gray-100 [&>tr]:hover:bg-brand-50/50 [&>tr]:transition-colors">
                 {sortedMarks.length === 0 && (
                   <tr>
-                    <td colSpan={showStudentColumn ? 5 : 4} className="px-4 py-6 text-center text-gray-400">
+                    <td colSpan={showStudentColumn ? 6 : 5} className="px-4 py-6 text-center text-gray-400">
                       No marks found.
                     </td>
                   </tr>
@@ -148,6 +149,7 @@ function MarksTable({
                     <td className="px-4 py-2">{mark.subject}</td>
                     <td className="px-4 py-2">{mark.marks}</td>
                     <td className="px-4 py-2">{mark.totalMarks}</td>
+                    <td className="px-4 py-2">{mark.grade || "-"}</td>
                     <td className="px-4 py-2">{mark.examName}</td>
                   </tr>
                 ))}
@@ -163,14 +165,14 @@ function MarksTable({
               <button
                 onClick={handlePrev}
                 disabled={pagination.page <= 1}
-                className="px-3 py-1.5 border rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 border border-gray-300 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 Previous
               </button>
               <button
                 onClick={handleNext}
                 disabled={pagination.page >= pagination.totalPages}
-                className="px-3 py-1.5 border rounded disabled:opacity-40 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 border border-gray-300 rounded-full text-sm font-medium hover:bg-gray-100 transition-colors disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
               >
                 Next
               </button>

@@ -57,6 +57,7 @@ def serialize_marks(mark):
         "marks": to_float(mark.marks),
         "totalMarks": to_float(mark.total_marks),
         "examName": mark.exam_name,
+        "grade": mark.grade,
         "createdAt": iso(mark.created_at),
     }
 
