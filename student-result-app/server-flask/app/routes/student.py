@@ -1,52 +1,41 @@
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, jsonify, request
 
-from app.models import Marks, User
-from app.utils.auth import require_student, require_token
-from app.utils.pagination import pagination_meta, parse_pagination
-from app.utils.serializers import serialize_marks_student_view, serialize_user_profile
+from app.extensions import cache
+from app.models.marks import Marks
+from app.models.user import User
+from app.utils.auth_middleware import role_required, token_required
+from app.utils.serializers import paginate, serialize_marks, serialize_user_profile
 
-student_bp = Blueprint("student", __name__)
-student_bp.before_request(require_token)
-student_bp.before_request(require_student)
+student_bp = Blueprint("student", __name__, url_prefix="/api/student")
+
+
+def _per_student_cache_key():
+    return f"student_marks:{request.current_user.id}:{request.query_string.decode()}"
 
 
 @student_bp.route("/profile", methods=["GET"])
+@token_required
+@role_required("student")
 def profile():
-    try:
-        user = User.query.get(int(g.user["id"]))
-        if not user:
-            return jsonify({"message": "Student not found"}), 404
-
-        return jsonify({"student": serialize_user_profile(user)}), 200
-    except Exception as err:
-        current_app.logger.error(f"[Student] Profile error: {err}")
-        return jsonify({"message": "Server error while fetching profile"}), 500
+    return jsonify(serialize_user_profile(request.current_user)), 200
 
 
 @student_bp.route("/marks", methods=["GET"])
-def marks():
-    try:
-        page, limit = parse_pagination(request.args)
-        exam = request.args.get("exam")
+@token_required
+@role_required("student")
+@cache.cached(timeout=30, make_cache_key=_per_student_cache_key)
+def my_marks():
+    page = request.args.get("page", 1)
+    limit = request.args.get("limit", 20)
+    exam = (request.args.get("exam") or "").strip()
 
-        query = Marks.query.filter_by(student_id=int(g.user["id"]))
-        if exam:
-            query = query.filter(Marks.exam_name.ilike(f"%{exam}%"))
+    query = Marks.query.join(User, Marks.student_id == User.id).filter(
+        Marks.student_id == request.current_user.id
+    )
+    if exam:
+        query = query.filter(Marks.exam_name.ilike(f"%{exam}%"))
 
-        total = query.count()
-        marks_list = (
-            query.order_by(Marks.created_at.desc())
-            .offset((page - 1) * limit)
-            .limit(limit)
-            .all()
-        )
+    query = query.order_by(Marks.id.desc())
 
-        return jsonify(
-            {
-                "marks": [serialize_marks_student_view(m) for m in marks_list],
-                "pagination": pagination_meta(page, limit, total),
-            }
-        ), 200
-    except Exception as err:
-        current_app.logger.error(f"[Student] Marks error: {err}")
-        return jsonify({"message": "Server error while fetching marks"}), 500
+    result = paginate(query, page=page, limit=limit, serializer=serialize_marks)
+    return jsonify(result), 200

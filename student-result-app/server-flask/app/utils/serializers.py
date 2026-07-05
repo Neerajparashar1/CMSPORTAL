@@ -1,38 +1,25 @@
-def iso(dt):
-    if dt is None:
+import math
+from decimal import Decimal
+
+
+def to_float(value):
+    if value is None:
         return None
-    return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{dt.microsecond // 1000:03d}Z"
+    if isinstance(value, Decimal):
+        return float(value)
+    return value
 
 
-def to_num(value):
-    return float(value) if value is not None else None
+def iso(dt):
+    return dt.isoformat() + "Z" if dt else None
 
 
-def serialize_user_login(user):
-    return {
-        "id": str(user.id),
-        "userId": user.user_id,
-        "role": user.role,
-        "name": user.name,
-        "class": user.class_name,
-    }
-
-
-def serialize_user_created(user):
-    return {
-        "id": str(user.id),
-        "userId": user.user_id,
-        "name": user.name,
-        "class": user.class_name,
-    }
-
-
-def serialize_user_listing(user):
+def serialize_user_public(user):
     return {
         "_id": str(user.id),
         "userId": user.user_id,
         "name": user.name,
-        "class": user.class_name,
+        "class": user.class_name or "",
         "createdAt": iso(user.created_at),
     }
 
@@ -42,50 +29,51 @@ def serialize_user_profile(user):
         "_id": str(user.id),
         "userId": user.user_id,
         "name": user.name,
-        "class": user.class_name,
+        "class": user.class_name or "",
         "role": user.role,
     }
 
 
-def serialize_marks_full(m):
+def serialize_user_login(user):
     return {
-        "_id": str(m.id),
-        "student": str(m.student_id),
-        "subject": m.subject,
-        "marks": to_num(m.marks),
-        "totalMarks": to_num(m.total_marks),
-        "examName": m.exam_name,
-        "uploadedBy": str(m.uploaded_by),
-        "createdAt": iso(m.created_at),
-        "updatedAt": iso(m.updated_at),
+        "id": str(user.id),
+        "userId": user.user_id,
+        "role": user.role,
+        "name": user.name,
+        "class": user.class_name or "",
     }
 
 
-def serialize_marks_populated(m):
+def serialize_marks(mark):
     return {
-        "_id": str(m.id),
+        "_id": str(mark.id),
         "student": {
-            "_id": str(m.student.id),
-            "userId": m.student.user_id,
-            "name": m.student.name,
-            "class": m.student.class_name,
+            "_id": str(mark.student.id),
+            "userId": mark.student.user_id,
+            "name": mark.student.name,
+            "class": mark.student.class_name or "",
         },
-        "subject": m.subject,
-        "marks": to_num(m.marks),
-        "totalMarks": to_num(m.total_marks),
-        "examName": m.exam_name,
-        "uploadedBy": str(m.uploaded_by),
-        "createdAt": iso(m.created_at),
-        "updatedAt": iso(m.updated_at),
+        "subject": mark.subject,
+        "marks": to_float(mark.marks),
+        "totalMarks": to_float(mark.total_marks),
+        "examName": mark.exam_name,
+        "createdAt": iso(mark.created_at),
     }
 
 
-def serialize_marks_student_view(m):
+def paginate(query, page=1, limit=20, serializer=None):
+    limit = min(max(int(limit), 1), 100)
+    page = max(int(page), 1)
+    total = query.count()
+    items = query.offset((page - 1) * limit).limit(limit).all()
+    data = [serializer(item) for item in items] if serializer else items
+    total_pages = math.ceil(total / limit) if total else 0
     return {
-        "_id": str(m.id),
-        "subject": m.subject,
-        "marks": to_num(m.marks),
-        "totalMarks": to_num(m.total_marks),
-        "examName": m.exam_name,
-        "createdAt": iso(m.created_at),
+        "data": data,
+        "pagination": {
+            "page": page,
+            "limit": limit,
+            "total": total,
+            "totalPages": total_pages,
+        },
     }
